@@ -1,0 +1,183 @@
+openapi: 3.1.1
+info:
+  title: Mock Theater API
+  description: >
+    API providing functionality for a theater website, including displaying shows,
+    viewing available seats, purchasing tickets, and managing existing transactions.
+  version: 0.1.0
+
+servers:
+  - url: http://api.rami_theater.com/v1
+    description: The production server hosting the API.
+  - url: http://staging-api.rami_theater.com
+    description: Internal server for testing before production deployment.
+
+paths:
+  /shows:
+    get:
+      summary: Retrieves a list of currently available shows.
+      parameters:
+        - name: date
+          in: query
+          description: Optional date to filter shows by (YYYY-MM-DD).
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: A list of available shows.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    showId:
+                      type: integer
+                    title:
+                      type: string
+                    genre:
+                      type: string
+                    duration:
+                      type: string
+        "404":
+          description: No shows found for the specified date.
+
+  /showtimes/{showId}:
+    get:
+      summary: Retrieves available showtimes and seating for a specific show.
+      parameters:
+        - name: showId
+          in: path
+          required: true
+          description: The unique identifier of the show.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A list of showtimes and available seats.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  showId:
+                    type: integer
+                  title:
+                    type: string
+                  showtimes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        time:
+                          type: string
+                        availableSeats:
+                          type: array
+                          items:
+                            type: integer
+        "404":
+          description: Show not found.
+
+  /payment:
+    post:
+      summary: Accepts and verifies payment for movie tickets.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                showingId:
+                  type: integer
+                seatId:
+                  type: array
+                  items:
+                    type: integer
+                creditCardNumber:
+                  type: string
+                expirationDate:
+                  type: string
+                cardHolder:
+                  type: string
+                cvv:
+                  type: string
+              required:
+                - showingId
+                - seatId
+                - creditCardNumber
+                - expirationDate
+                - cardHolder
+                - cvv
+      responses:
+        "200":
+          description: Payment processed successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  transactionId:
+                    type: string
+        "400":
+          description: Invalid payment details or seat unavailable.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "500":
+          description: Server error while processing payment.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+
+  /payment/{transactionId}:
+    delete:
+      summary: Cancels a completed payment and frees reserved seats.
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          description: Unique ID of the transaction to cancel.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Transaction successfully canceled and refunded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "400":
+          description: Invalid or already refunded transaction.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "404":
+          description: Transaction not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
